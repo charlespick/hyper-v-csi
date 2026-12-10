@@ -110,6 +110,9 @@ controller:
   # that is opt-in. Each --timeout bounds how long the sidecar waits for one
   # call; the driver clamps its own job polling to a fraction of whatever
   # deadline arrives, so these stay consistent automatically.
+  #
+  # Keep sidecar requests set when tuning them; a request-less container
+  # scores as 200Mi/100m in the scheduler.
   provisioner:
     # v6 for VolumeAttributesClass GA: it resolves a PVC's class and passes
     # the class's parameters to CreateVolume, which is how a volume is created
@@ -117,11 +120,23 @@ controller:
     image: registry.k8s.io/sig-storage/csi-provisioner:v6.4.1
     timeout: 30s
     extraArgs: []
+    resources:
+      requests:
+        cpu: 5m
+        memory: 80Mi
+      limits:
+        memory: 160Mi
 
   attacher:
     image: registry.k8s.io/sig-storage/csi-attacher:v4.13.1
     timeout: 30s
     extraArgs: []
+    resources:
+      requests:
+        cpu: 5m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
 
   resizer:
     # v2 for VolumeAttributesClass GA: besides expansion, this is the sidecar
@@ -133,12 +148,24 @@ controller:
     # DiskOperationTimeout.
     timeout: 60s
     extraArgs: []
+    resources:
+      requests:
+        cpu: 5m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
 
   # livenessprobe exposes the driver's CSI Probe RPC as an HTTP /healthz on
   # port 9808 for a kubelet livenessProbe — the driver binary serves no HTTP
   # itself. Pinned to the same sidecar release wave as the three above.
   livenessProbe:
     image: registry.k8s.io/sig-storage/livenessprobe:v2.20.1
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
 
   # external-snapshotter. Off by default — not because the snapshot path is
   # unproven (CreateSnapshot, DeleteSnapshot, ListSnapshots and
@@ -182,6 +209,12 @@ controller:
     # other.
     timeout: 30s
     extraArgs: []
+    resources:
+      requests:
+        cpu: 5m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
 
   # Node fencing. Off by default, and this is the one switch in this chart that
   # grants the driver a write over an object outside storage: when a node stops
@@ -283,12 +316,24 @@ node:
 
   registrar:
     image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
 
   # livenessprobe exposes the driver's CSI Probe RPC as an HTTP /healthz on
   # port 9808 for a kubelet livenessProbe — the driver binary serves no HTTP
   # itself. Pinned to the same sidecar release wave as the registrar above.
   livenessProbe:
     image: registry.k8s.io/sig-storage/livenessprobe:v2.20.1
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
 
   kubeletDir: /var/lib/kubelet
 
